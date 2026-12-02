@@ -1,0 +1,48 @@
+[project]
+name = "nordwaren"
+version = "0.1.0"
+description = "Ассистент на каркасе Jericho"
+requires-python = ">=3.14"
+dependencies = [
+    "jericho-ai @ git+https://github.com/Anach0ret/jericho-ai@v0.78.0",
+]
+
+[project.scripts]
+nordwaren = "nordwaren.__main__:main"
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "nordwaren"
+
+[tool.uv.sources]
+# v0.78.0 есть только в приватном репозитории каркаса; публичный jericho-ai — до v0.68. Тег закреплён:
+# задача 116 меняет каркас, а Nordwaren её изменений не ждёт. Опубликуют 0.78+ — убрать раздел.
+jericho-ai = { git = "file:///home/anachoret/Projects/jericho", tag = "v0.78.0" }
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]
+
+[tool.basedpyright]
+typeCheckingMode = "standard"
+venvPath = "."
+venv = ".venv"
+
+[tool.ruff]
+target-version = "py314"
+line-length = 150      # длину строки не проверяем (E501 не включён); число нужно только сортировке импортов
+
+[tool.ruff.lint]
+# Ошибки, порядок импортов, упрощения, изменяемые атрибуты класса без ClassVar. Автоформата нет.
+select = ["F", "E9", "I", "B", "SIM", "C4", "PIE", "UP", "RUF012", "RUF022", "RUF100", "PLR0402"]
+ignore = ["SIM108"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["nordwaren"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "src/nordwaren/skills", "src/nordwaren/services"]
