@@ -27,6 +27,8 @@ class Base(Settings):
     TASK_MIDDLEWARE: tuple[str, ...] = ()
     # Навыки — действия, которые выбирает модель. Создать: `nordwaren startskill <имя>`.
     INSTALLED_SKILLS: tuple[str, ...] = ("nordwaren.skills.nordwaren",)
+    # Руководство навыка — сразу в промпте: на голосовой ответ не тратится лишний ход модели на load_skill.
+    PRELOADED_SKILLS: tuple[str, ...] = ("nordwaren",)
     # Общий промпт по порядку. Свой раздел — роль; остальное говорит каркас. Раздел подключённого модуля
     # (`jericho.modules.<имя>:prompt.md`) добавляется сюда же — `nordwaren check` напомнит, если забыть.
     PROMPT_SECTIONS: tuple[str, ...] = (
@@ -34,7 +36,8 @@ class Base(Settings):
         "jericho.core.prompting:sections/skills.md",
         "jericho.core.prompting:sections/confirmations.md",
         "jericho.core.prompting:sections/edge_cases.md",
-        "jericho.core.prompting:sections/format.md",
+        # Свой формат вместо sections/format.md: реплика для озвучки до 250 символов, а не строка уведомления до 80.
+        "nordwaren.settings:prompt/voice_format.md",
     )
     # Ключи OpenRouter и Qdrant Cloud — в связке ключей: `uv run keyring set jericho-nordwaren openrouter` (и `qdrant`).
     secret_store: Literal["none", "keyring"] = "keyring"
