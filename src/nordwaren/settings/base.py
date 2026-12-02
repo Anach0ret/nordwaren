@@ -6,8 +6,12 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from jericho.backends.scripted.settings import ScriptedSettings
 from jericho.core import AgentSettings, Settings
+
+from nordwaren.skills.nordwaren.settings import NordwarenSettings
 
 
 class Base(Settings):
@@ -32,6 +36,8 @@ class Base(Settings):
         "jericho.core.prompting:sections/edge_cases.md",
         "jericho.core.prompting:sections/format.md",
     )
+    # Ключи OpenRouter и Qdrant Cloud — в связке ключей: `uv run keyring set jericho-nordwaren openrouter` (и `qdrant`).
+    secret_store: Literal["none", "keyring"] = "keyring"
     state_name: str = "nordwaren"      # папки состояния: ~/.local/state/nordwaren и $XDG_RUNTIME_DIR/nordwaren
     # Бэкенд «сценарий» отвечает по файлу и не требует ключа — с него начинают. Настоящая модель — одна из трёх
     # (подробно в docs/backends.md каркаса):
@@ -40,10 +46,12 @@ class Base(Settings):
     #   jericho.backends.openai_api     любой адрес с протоколом OpenAI: OpenRouter, Ollama; раздел `openai_api: OpenAiSettings`
     agent: AgentSettings = AgentSettings(backend="jericho.backends.scripted")
     scripted: ScriptedSettings = ScriptedSettings(script="nordwaren.settings:script.yaml")
+    # Раздел навыка: FAQ в памяти по умолчанию; адрес кластера Qdrant Cloud — в файле машины, `[nordwaren] faq_qdrant`.
+    nordwaren: NordwarenSettings = NordwarenSettings()
 
 
 class Live(Base):
-    """Обычная работа."""
+    """Обычная работа. Адрес кластера Qdrant Cloud — в файле машины (`[nordwaren] faq_qdrant`), загрузка — `nordwaren faq-load`."""
 
 
 class DryRun(Base):

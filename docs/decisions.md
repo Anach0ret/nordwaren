@@ -24,3 +24,9 @@
 | Модель выбирает артикул из списка товаров; есть ли он и сколько штук — читает код, фразу с числом собирает код (`say`) | `application/inventory/stock.py` | 02.12.2026 |
 | Остаток 0 и «нет в каталоге» — разные ответы; склад не ответил — отказ `source_unavailable` без числа | `application/inventory/stock.py`, тесты навыка | 02.12.2026 |
 | Учебный снимок склада — CSV из `Nordwaren_sklad_ostatki.xlsx` (33 строки, без «Итого»); вживую — Google Sheets за тем же портом `Inventory` | `adapters/csv_snapshot.py` | 02.12.2026 |
+| ~~FAQ — Qdrant в docker этой машины~~ — **отменено 02.12.2026** (владелец: «мы уже работали с векторами но не так») → строка «наш стек» ниже | `skills/nordwaren/settings.py`, `adapters/qdrant_faq.py` | 02.12.2026 |
+| Единица FAQ — пара «вопрос + ответ» целиком (17 пар, `faq.json` из PDF, sha256 источника в каждой точке) | `data/faq.json`, `application/faq/entries.py` | 02.12.2026 |
+| ~~Эмбеддинги — e5-large локально (fastembed)~~ — **отменено 02.12.2026** → строка «наш стек» ниже | `skills/nordwaren/settings.py` | 02.12.2026 |
+| Есть ли в FAQ прямой ответ, решает модель по четырём кандидатам, а не порог близости (скилл rag-ingest `retrieval-eval.md` §3; замер 02.12 на e5 это подтвердил) | `application/faq/reference.py`, `SKILL.md` | 02.12.2026 |
+| Пары, где документ обещает «голосовому ассистенту» заказ и статус (order-1, delivery-4), несут `assistant_limit`: этот ассистент их не делает | `data/faq.json`, `SKILL.md` | 02.12.2026 |
+| Векторы — наш стек П9 (скилл rag-ingest): Qdrant Cloud, эмбеддинги `openai/text-embedding-3-small` через OpenRouter, 1536; загружает FAQ сам ассистент (`nordwaren faq-load`), n8n не нужен; ключи `openrouter` и `qdrant` — в связке ключей | `skills/nordwaren/settings.py`, `adapters/openrouter_embeddings.py` | 02.12.2026 |

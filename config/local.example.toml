@@ -8,3 +8,6 @@
 # base_url = "https://openrouter.ai/api/v1"
 # model = "qwen/qwen3-coder:free"
 # api_key_env = "OPENROUTER_API_KEY"     # сам ключ — в окружении, не здесь
+
+# [nordwaren]
+# faq_qdrant = "https://<кластер>.cloud.qdrant.io:6333"   # Qdrant Cloud; ключ — `uv run keyring set jericho-nordwaren qdrant`

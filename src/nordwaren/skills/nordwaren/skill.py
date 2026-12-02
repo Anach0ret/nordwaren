@@ -7,27 +7,54 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
-from jericho.core import CoreServices, PromptContext, SkillConfig, SkillSettings, Tool
+from jericho.core import Command, CoreServices, PromptContext, SkillConfig, Tool
+from qdrant_client import QdrantClient
 
 from nordwaren.skills.nordwaren.adapters.csv_snapshot import CsvInventory
+from nordwaren.skills.nordwaren.adapters.openrouter_embeddings import OpenRouterEmbedder
+from nordwaren.skills.nordwaren.adapters.qdrant_faq import PreloadedFaq, QdrantFaq
+from nordwaren.skills.nordwaren.application.faq import FaqDesk, FaqIndex, load_entries
 from nordwaren.skills.nordwaren.application.inventory import StockDesk
+from nordwaren.skills.nordwaren.commands.faq_load import FaqLoad
 from nordwaren.skills.nordwaren.context import CatalogContext
+from nordwaren.skills.nordwaren.settings import NordwarenSettings
 from nordwaren.skills.nordwaren.tools.lookup_inventory import LookupInventory
+from nordwaren.skills.nordwaren.tools.search_faq import SearchFaq
 
-SNAPSHOT = Path(str(files("nordwaren.skills.nordwaren").joinpath("data/inventory_snapshot.csv")))
+DATA = files("nordwaren.skills.nordwaren").joinpath("data")
+SNAPSHOT = Path(str(DATA.joinpath("inventory_snapshot.csv")))
+FAQ_DATA = Path(str(DATA.joinpath("faq.json")))
 
 
-class NordwarenSkill(SkillConfig[SkillSettings]):
+class NordwarenSkill(SkillConfig[NordwarenSettings]):
     name = "nordwaren"
     description = "Склад и поддержка Nordwaren: остатки товаров и условия заказа, оплаты, доставки и возврата."
+    settings_class = NordwarenSettings
 
-    def ready(self, settings: SkillSettings, core: CoreServices) -> None:
-        # Шаг 1 плана: учебный снимок. Google Sheets встанет за тем же портом `Inventory` (шаг 5).
-        self._desk = StockDesk(CsvInventory(SNAPSHOT))
+    def ready(self, settings: NordwarenSettings, core: CoreServices) -> None:
+        # Склад — учебный снимок; Google Sheets встанет за тем же портом `Inventory` (шаг 5 плана).
+        self._stock = StockDesk(CsvInventory(SNAPSHOT))
+        embedder = OpenRouterEmbedder(
+            lambda: core.secrets.get("openrouter"), settings.embedding_model, settings.embedding_dimension, settings.embedding_base_url,
+        )
+        in_memory = settings.faq_qdrant == ":memory:"
+        client = QdrantClient(location=settings.faq_qdrant, api_key=None if in_memory else core.secrets.get("qdrant"))
+        self._qdrant = QdrantFaq(client, settings.faq_collection, embedder)
+        self._target = settings.faq_qdrant
+        self._faq = FaqDesk(self._faq_index())
 
     def tools(self) -> Sequence[Tool[Any]]:
         """Ручки навыка — явным списком. Новую создаёт `jericho starttool nordwaren <имя>`, вписать её сюда нужно самому."""
-        return (LookupInventory(self._desk),)
+        return (LookupInventory(self._stock), SearchFaq(self._faq))
 
     def contexts(self) -> Sequence[PromptContext]:
-        return (CatalogContext(self._desk),)
+        return (CatalogContext(self._stock),)
+
+    def commands(self) -> Sequence[Command]:
+        return (FaqLoad(self._qdrant, FAQ_DATA, self._target),)
+
+    def _faq_index(self) -> FaqIndex:
+        if self._target != ":memory:":
+            return self._qdrant
+        sha, entries = load_entries(FAQ_DATA)
+        return PreloadedFaq(self._qdrant, entries, sha)
