@@ -16,6 +16,7 @@ def installation(tmp_path: Path) -> Iterator[Installation]:
     handlers, level, propagate = list(logger.handlers), logger.level, logger.propagate
     environment = {
         Installation.SETTINGS_VARIABLE: "nordwaren.settings",
+        "JERICHO_CONFIGURATION": "Offline",          # бэкенд «сценарий»: без модели, ключа и сети
         "XDG_STATE_HOME": str(tmp_path / "state"),
         "XDG_RUNTIME_DIR": str(tmp_path / "run"),
         "XDG_CONFIG_HOME": str(tmp_path / "config"),
@@ -43,6 +44,6 @@ class TestProject:
         """Бэкенд «сценарий» отвечает по `settings/script.yaml` — ключ и сеть не нужны."""
         commands = {command.name: command for command in build_commands(installation)}
 
-        commands["ask"].run(argparse.Namespace(phrase="привет"))
+        commands["ask"].run(argparse.Namespace(phrase="сколько у вас электрочайников"))
 
-        assert capsys.readouterr().out.startswith("[done]")
+        assert capsys.readouterr().out.startswith("[done] Чайник электрический 1.7л: на складе 27 штук.")

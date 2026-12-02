@@ -9,4 +9,11 @@
 #       arguments: {поле: значение}
 #   reply: {status: done, message: Открыл}
 
-- reply: {status: done, message: "Ассистент nordwaren собран. Модели пока нет: отвечаю по сценарию."}
+# Сквозная проба без модели: настоящая ручка склада по учебному снимку, ответ — фраза `say` из её результата.
+- when: электрочайник
+  calls:
+    - tool: lookup_inventory
+      arguments: {asked: электрочайники, sku: BYT-2001}
+  reply: {status: done, message: "Чайник электрический 1.7л: на складе 27 штук."}
+
+- reply: {status: done, message: "Ассистент nordwaren собран. Модели нет: отвечаю по сценарию."}

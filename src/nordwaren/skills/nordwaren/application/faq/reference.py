@@ -7,11 +7,14 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Sequence
 
 from jericho.core import ToolRefusal
 
 from nordwaren.skills.nordwaren.application.faq.entries import FaqHit, FaqIndex, FaqUnavailable
+
+log = logging.getLogger(__name__)
 
 NO_BASIS = "В наших условиях ответа на этот вопрос нет. Уточните, пожалуйста, в службе поддержки."
 
@@ -24,4 +27,5 @@ class FaqDesk:
         try:
             return self._index.search(question, self._limit)
         except FaqUnavailable as error:
+            log.warning("FAQ недоступен: %s", error)        # модели — только код отказа, причина — в журнал
             raise ToolRefusal("source_unavailable", подсказка="База условий сейчас не отвечает: извинись и попроси повторить позже. Условия не называй по памяти.") from error

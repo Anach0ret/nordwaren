@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
@@ -9,6 +10,8 @@ from enum import StrEnum
 from jericho.core import ToolRefusal
 
 from nordwaren.skills.nordwaren.application.inventory.catalog import Inventory, InventoryUnavailable, Product
+
+log = logging.getLogger(__name__)
 
 
 class Stock(StrEnum):
@@ -33,6 +36,7 @@ class StockDesk:
         try:
             return self._inventory.products()
         except InventoryUnavailable as error:
+            log.warning("склад недоступен: %s", error)
             raise ToolRefusal("source_unavailable", подсказка="Склад сейчас не отвечает: извинись и попроси повторить вопрос позже. Остаток не называй.") from error
 
     def answer(self, asked: str, sku: str | None, needed: int | None) -> StockAnswer:

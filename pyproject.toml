@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Ассистент на каркасе Jericho"
 requires-python = ">=3.14"
 dependencies = [
-    "jericho-ai @ git+https://github.com/Anach0ret/jericho-ai@v0.78.0",
+    "jericho-ai[claude] @ git+https://github.com/Anach0ret/jericho-ai@v0.78.0",   # claude — сервер ручек для модели по подписке
     "keyring>=25.7.0",
     "openai>=1.60",
     "qdrant-client>=1.15",

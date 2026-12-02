@@ -8,7 +8,7 @@ import pytest
 from jericho.core.testing import execute
 from qdrant_client import QdrantClient
 
-from nordwaren.skills.nordwaren.adapters.openrouter_embeddings import OpenRouterEmbedder
+from nordwaren.skills.nordwaren.adapters.openai_embeddings import OpenAiEmbedder
 from nordwaren.skills.nordwaren.adapters.qdrant_faq import PreloadedFaq, QdrantFaq
 from nordwaren.skills.nordwaren.application.faq import NO_BASIS, FaqDesk, FaqHit, FaqUnavailable, load_entries
 from nordwaren.skills.nordwaren.skill import FAQ_DATA
@@ -88,8 +88,8 @@ def test_question_is_validated(faq: QdrantFaq, arguments: dict[str, object]) -> 
     assert execute(SearchFaq(FaqDesk(preloaded(faq))), arguments).error == "invalid_parameters"
 
 
-def test_missing_openrouter_key_says_what_to_do() -> None:
-    faq = QdrantFaq(QdrantClient(":memory:"), "faq", OpenRouterEmbedder(lambda: None, "openai/text-embedding-3-small", 1536, "http://localhost"))
+def test_missing_embedding_key_is_unavailable() -> None:
+    faq = QdrantFaq(QdrantClient(":memory:"), "faq", OpenAiEmbedder(lambda: None, "gemini-embedding-001", 1536, "http://localhost", "нет ключа"))
     result = execute(SearchFaq(FaqDesk(preloaded(faq))), {"question": "сколько стоит доставка"})
     assert result.error == "source_unavailable"
 

@@ -29,8 +29,11 @@
 | ~~Эмбеддинги — e5-large локально (fastembed)~~ — **отменено 02.12.2026** → строка «наш стек» ниже | `skills/nordwaren/settings.py` | 02.12.2026 |
 | Есть ли в FAQ прямой ответ, решает модель по четырём кандидатам, а не порог близости (скилл rag-ingest `retrieval-eval.md` §3; замер 02.12 на e5 это подтвердил) | `application/faq/reference.py`, `SKILL.md` | 02.12.2026 |
 | Пары, где документ обещает «голосовому ассистенту» заказ и статус (order-1, delivery-4), несут `assistant_limit`: этот ассистент их не делает | `data/faq.json`, `SKILL.md` | 02.12.2026 |
-| Векторы — наш стек П9 (скилл rag-ingest): Qdrant Cloud, эмбеддинги `openai/text-embedding-3-small` через OpenRouter, 1536; загружает FAQ сам ассистент (`nordwaren faq-load`), n8n не нужен; ключи `openrouter` и `qdrant` — в связке ключей | `skills/nordwaren/settings.py`, `adapters/openrouter_embeddings.py` | 02.12.2026 |
+| Векторы — наш стек П9 (скилл rag-ingest): Qdrant Cloud, эмбеддинги ~~`openai/text-embedding-3-small` через OpenRouter~~ (**отменено 02.12** → строка «Gemini» ниже), 1536; загружает FAQ сам ассистент (`nordwaren faq-load`), n8n не нужен; ключи `openrouter` и `qdrant` — в связке ключей | `skills/nordwaren/settings.py`, `adapters/openrouter_embeddings.py` | 02.12.2026 |
 | Свой раздел формата `prompt/voice_format.md` вместо `sections/format.md` каркаса: реплика для озвучки до 250 символов, а не строка уведомления до 80 | `settings/base.py` `PROMPT_SECTIONS` | 02.12.2026 |
 | Правила речи по L270: точные числа с единицей и условием, без списков/Markdown/id, отказ вне темы, оператора нет — без выдуманных контактов | `settings/prompt/role.md` | 02.12.2026 |
 | Склад + условия в одном вопросе — отвечаем на оба (правило каркаса «две команды — обе»), а не просим выбрать | `SKILL.md`, `evals.md` | 02.12.2026 |
 | Толкования границ FAQ для проверок: ровно 50 евро — доставка бесплатна; 300 евро — оплата при получении доступна | `evals.md` | 02.12.2026 |
+| Модель — Claude по подписке владельца (бэкенд `claude_cli`, haiku), а не Haiku 4.5 через OpenRouter: недельный лимит школьного ключа ($2,50) исчерпан тремя прогонами; владелец: «нужно другое бесплатное решение» | `settings/base.py` | 02.12.2026 |
+| Эмбеддинги FAQ — Gemini `gemini-embedding-001` (бесплатный уровень AI Studio, OpenAI-совместимый адрес), 1536 | `skills/nordwaren/settings.py` | 02.12.2026 |
+| Ключи — в связке ключей, на время запуска `__main__.py` кладёт их в переменные: каркас вхолостую не даёт навыку секретов, а FAQ нужен и в прогоне фраз | `__main__.py`, `skills/nordwaren/settings.py` | 02.12.2026 |

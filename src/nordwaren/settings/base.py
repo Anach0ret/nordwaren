@@ -6,8 +6,9 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from pathlib import Path
 
+from jericho.backends.claude_cli.settings import ClaudeSettings
 from jericho.backends.scripted.settings import ScriptedSettings
 from jericho.core import AgentSettings, Settings
 
@@ -39,18 +40,23 @@ class Base(Settings):
         # Свой формат вместо sections/format.md: реплика для озвучки до 250 символов, а не строка уведомления до 80.
         "nordwaren.settings:prompt/voice_format.md",
     )
-    # Ключи OpenRouter и Qdrant Cloud — в связке ключей: `uv run keyring set jericho-nordwaren openrouter` (и `qdrant`).
-    secret_store: Literal["none", "keyring"] = "keyring"
+    # Ключи Gemini (эмбеддинги FAQ) и Qdrant Cloud — в связке ключей (`uv run keyring set jericho-nordwaren gemini`, и
+    # `qdrant`); в переменные GEMINI_API_KEY и QDRANT_API_KEY их на время запуска кладёт `__main__.py`.
     state_name: str = "nordwaren"      # папки состояния: ~/.local/state/nordwaren и $XDG_RUNTIME_DIR/nordwaren
-    # Бэкенд «сценарий» отвечает по файлу и не требует ключа — с него начинают. Настоящая модель — одна из трёх
-    # (подробно в docs/backends.md каркаса):
-    #   jericho.backends.claude_cli     программа `claude` по подписке; раздел `claude_cli: ClaudeSettings`
-    #   jericho.backends.anthropic_api  ключ Anthropic в переменной ANTHROPIC_API_KEY; раздел `anthropic_api: AnthropicSettings`
-    #   jericho.backends.openai_api     любой адрес с протоколом OpenAI: OpenRouter, Ollama; раздел `openai_api: OpenAiSettings`
-    agent: AgentSettings = AgentSettings(backend="jericho.backends.scripted")
+    # Модель — Claude по подписке владельца через программу `claude` (решение владельца 02.12.2026: бесплатно, без
+    # лимита ключа). Было: Haiku 4.5 через OpenRouter — недельный лимит школьного ключа исчерпан прогонами.
+    agent: AgentSettings = AgentSettings(backend="jericho.backends.claude_cli")
+    claude_cli: ClaudeSettings = ClaudeSettings(claude=Path("~/.local/bin/claude"), model="haiku")
     scripted: ScriptedSettings = ScriptedSettings(script="nordwaren.settings:script.yaml")
     # Раздел навыка: FAQ в памяти по умолчанию; адрес кластера Qdrant Cloud — в файле машины, `[nordwaren] faq_qdrant`.
     nordwaren: NordwarenSettings = NordwarenSettings()
+
+
+class Offline(Base):
+    """Без модели и сети: бэкенд «сценарий» по `settings/script.yaml` — тесты проекта (`JERICHO_CONFIGURATION=Offline`)."""
+
+    agent: AgentSettings = AgentSettings(backend="jericho.backends.scripted")
+    state_name: str = "nordwaren-offline"
 
 
 class Live(Base):
