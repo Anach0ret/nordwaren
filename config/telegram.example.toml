@@ -1,0 +1,13 @@
+# Голосовой бот Nordwaren: скопировать в ~/.config/nordwaren/telegram.toml (права 600).
+# Токен бота — не здесь: uv run keyring set jericho-nordwaren telegram
+
+exchange = "~/.local/share/nordwaren/exchange"   # та же папка, что [inbox] directory у ассистента
+users = [123456789]                              # Telegram ID, кому бот отвечает; тот же ID — в [inbox] users
+# answer_timeout = 120                           # секунд ждать ассистента, потом «ответ задерживается»
+# max_seconds = 60                               # голосовое длиннее — просьба задать короткий вопрос
+
+[speech]                                         # поставщик речи — Gemini, ключ `gemini` в связке ключей
+# stt_model = "gemini-3.5-flash-lite"
+# tts_model = "gemini-3.8-flash-lite-tts"
+voice = "Charon"
+# style = ""                                     # стиль озвучки словами, например "спокойно и дружелюбно"

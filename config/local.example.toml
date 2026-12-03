@@ -11,3 +11,6 @@
 
 # [nordwaren]
 # faq_qdrant = "https://<кластер>.cloud.qdrant.io:6333"   # Qdrant Cloud; ключ — `uv run keyring set jericho-nordwaren qdrant`
+
+# [inbox]
+# users = { "123456789" = "владелец" }    # Telegram ID → имя для журнала; один человек: модель по подписке (E016)

@@ -11,6 +11,7 @@ from pathlib import Path
 from jericho.backends.claude_cli.settings import ClaudeSettings
 from jericho.backends.scripted.settings import ScriptedSettings
 from jericho.core import AgentSettings, Settings
+from jericho.modules.inbox.settings import InboxSettings
 
 from nordwaren.skills.nordwaren.settings import NordwarenSettings
 
@@ -23,7 +24,9 @@ class Base(Settings):
     # jericho.modules.notes (заметки модели; нужен journal_reader), jericho.modules.tasks (задачи без человека:
     # раздел `tasks: TasksSettings`, расписание — поле `schedule` и `nordwaren timers install`),
     # jericho.modules.inbox (поручения сообщениями бота: раздел `inbox: InboxSettings`, docs/inbox.md каркаса).
-    INSTALLED_MODULES: tuple[str, ...] = ()
+    # Входящие: голосовые из Telegram приходят запросами в папку обмена; транспорт — отдельный процесс
+    # `nordwaren-telegram` (распознавание и озвучка там), ассистент читает папку командой `nordwaren inbox`.
+    INSTALLED_MODULES: tuple[str, ...] = ("jericho.modules.inbox",)
     # Слои вокруг поручения — модули из списка выше, у которых есть слой; первый — самый внешний.
     TASK_MIDDLEWARE: tuple[str, ...] = ()
     # Навыки — действия, которые выбирает модель. Создать: `nordwaren startskill <имя>`.
@@ -37,6 +40,7 @@ class Base(Settings):
         "jericho.core.prompting:sections/skills.md",
         "jericho.core.prompting:sections/confirmations.md",
         "jericho.core.prompting:sections/edge_cases.md",
+        "jericho.modules.inbox:prompt.md",          # поручения из чата; ответ всё равно озвучивается — формат ниже
         # Свой формат вместо sections/format.md: реплика для озвучки до 250 символов, а не строка уведомления до 80.
         "nordwaren.settings:prompt/voice_format.md",
     )
@@ -50,6 +54,9 @@ class Base(Settings):
     scripted: ScriptedSettings = ScriptedSettings(script="nordwaren.settings:script.yaml")
     # Раздел навыка: FAQ в памяти по умолчанию; адрес кластера Qdrant Cloud — в файле машины, `[nordwaren] faq_qdrant`.
     nordwaren: NordwarenSettings = NordwarenSettings()
+    # Папка обмена — та же, что `exchange` у транспорта. Кому отвечать (Telegram ID) — в файле машины, `[inbox] users`:
+    # пусто — не отвечает никому. Модель по подписке — только для её владельца (проверка E016): один пользователь.
+    inbox: InboxSettings = InboxSettings(directory=Path("~/.local/share/nordwaren/exchange"))
 
 
 class Offline(Base):

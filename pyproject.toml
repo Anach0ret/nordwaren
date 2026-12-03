@@ -4,14 +4,17 @@ version = "0.1.0"
 description = "Ассистент на каркасе Jericho"
 requires-python = ">=3.14"
 dependencies = [
+    "google-genai>=2.25.0",
     "jericho-ai[claude] @ git+https://github.com/Anach0ret/jericho-ai@v0.78.0",   # claude — сервер ручек для модели по подписке
     "keyring>=25.7.0",
     "openai>=1.60",
+    "python-telegram-bot[job-queue]>=22.8",
     "qdrant-client>=1.15",
 ]
 
 [project.scripts]
 nordwaren = "nordwaren.__main__:main"
+nordwaren-telegram = "nordwaren.telegram:main"      # голосовой бот: отдельный процесс рядом с `nordwaren inbox`
 
 [build-system]
 requires = ["uv_build>=0.12.5,<0.13.0"]
