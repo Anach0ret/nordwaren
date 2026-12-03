@@ -25,6 +25,8 @@
 
 | Решение | Где записано | С какой даты |
 |---|---|---|
+| Склад выбирается настройкой snapshot/mcp; Sheets MCP за портом Inventory читает только get_values фиксированной таблицы/вкладки, без отката к снимку; штатный OAuth через McpAccess каркаса 0.79, явная команда sheets-login | `docs/sheets-mcp.md`, `adapters/mcp_inventory.py` | 02.12.2026 |
+| Склад Sheets читается одним входом магазина (`sheets-login`, секрет `google_sheets`), не входом того, кто спрашивает: таблица — ресурс магазина; с `user=core.user` из Telegram каркас искал `google_sheets:<ID>` и склад «не отвечал». Для этого включено хранилище секретов каркаса `secret_store = "keyring"` | `skills/nordwaren/skill.py`, `settings/base.py` | 03.12.2026 |
 | Только чтение: склад и FAQ; заказов, резерва, оплаты нет | `skills/nordwaren/SKILL.md` | 02.12.2026 |
 | Модель выбирает артикул из списка товаров; есть ли он и сколько штук — читает код, фразу с числом собирает код (`say`) | `application/inventory/stock.py` | 02.12.2026 |
 | Остаток 0 и «нет в каталоге» — разные ответы; склад не ответил — отказ `source_unavailable` без числа | `application/inventory/stock.py`, тесты навыка | 02.12.2026 |

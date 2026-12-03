@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
 from jericho.backends.claude_cli.settings import ClaudeSettings
 from jericho.backends.scripted.settings import ScriptedSettings
@@ -46,6 +47,9 @@ class Base(Settings):
     )
     # Ключи Gemini (эмбеддинги FAQ) и Qdrant Cloud — в связке ключей (`uv run keyring set jericho-nordwaren gemini`, и
     # `qdrant`); в переменные GEMINI_API_KEY и QDRANT_API_KEY их на время запуска кладёт `__main__.py`.
+    # Хранилище секретов каркаса — та же связка: из неё штатный вход Google (`nordwaren sheets-login`) читает и продлевает
+    # токен склада Sheets (`google_sheets`). Без него склад по MCP всегда отвечает «склад не отвечает».
+    secret_store: Literal["none", "keyring"] = "keyring"
     state_name: str = "nordwaren"      # папки состояния: ~/.local/state/nordwaren и $XDG_RUNTIME_DIR/nordwaren
     # Модель — Claude по подписке владельца через программу `claude` (решение владельца 02.12.2026: бесплатно, без
     # лимита ключа). Было: Haiku 4.5 через OpenRouter — недельный лимит школьного ключа исчерпан прогонами.

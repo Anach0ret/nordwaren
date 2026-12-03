@@ -26,8 +26,11 @@ def main() -> None:
                         help="run — бот (по умолчанию); voices — записать заготовленные голосовые")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    for chatty in ("httpx", "httpx2"):          # иначе каждый опрос Telegram (с токеном в адресе) и запрос к Gemini — строкой
+    # Иначе строкой — каждый опрос Telegram (с токеном в адресе), запрос к Gemini и проход доставки раз в полсекунды.
+    for chatty in ("httpx", "httpx2", "apscheduler"):
         logging.getLogger(chatty).setLevel(logging.WARNING)
+    # Пока идёт озвучка (секунды), следующий проход доставки пропускается — штатно, а не предупреждение каждые 0,5 с.
+    logging.getLogger("apscheduler.scheduler").setLevel(logging.ERROR)
     try:
         if args.action == "voices":
             record_voices()

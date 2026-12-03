@@ -5,7 +5,7 @@ description = "Ассистент на каркасе Jericho"
 requires-python = ">=3.14"
 dependencies = [
     "google-genai>=2.25.0",
-    "jericho-ai[claude] @ git+https://github.com/Anach0ret/jericho-ai@v0.78.0",   # claude — сервер ручек для модели по подписке
+    "jericho-ai[claude,mcp-google] @ git+https://github.com/Anach0ret/jericho-ai@v0.79.0",   # claude — сервер ручек для модели по подписке
     "keyring>=25.7.0",
     "openai>=1.60",
     "python-telegram-bot[job-queue]>=22.8",
@@ -24,9 +24,9 @@ build-backend = "uv_build"
 module-name = "nordwaren"
 
 [tool.uv.sources]
-# v0.78.0 есть только в приватном репозитории каркаса; публичный jericho-ai — до v0.68. Тег закреплён:
+# v0.79.0 есть только в приватном репозитории каркаса; публичный jericho-ai — до v0.68. Тег закреплён:
 # задача 116 меняет каркас, а Nordwaren её изменений не ждёт. Опубликуют 0.78+ — убрать раздел.
-jericho-ai = { git = "file:///home/anachoret/Projects/jericho", tag = "v0.78.0" }
+jericho-ai = { git = "file:///home/anachoret/Projects/jericho", tag = "v0.79.0" }
 
 [dependency-groups]
 dev = [
