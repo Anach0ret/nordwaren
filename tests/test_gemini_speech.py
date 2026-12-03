@@ -9,7 +9,9 @@ import wave
 from types import SimpleNamespace
 from typing import Any, cast
 
+import httpx2
 import pytest
+from google.genai._interactions_errors import APITimeoutError
 
 from nordwaren.telegram.gemini_speech import GeminiTranscriber, GeminiVoice, OggOpus
 from nordwaren.telegram.speech import SpeechUnavailable
@@ -44,6 +46,7 @@ def test_transcriber_sends_the_voice_and_returns_its_text() -> None:
     assert GeminiTranscriber(fake, "stt-model").transcribe(b"ogg", "audio/ogg") == "сколько чайников"
     audio = fake.interactions.calls[0]["input"][1]
     assert fake.interactions.calls[0]["generation_config"] == {"thinking_level": "minimal"}   # без рассуждения: быстрее в 3–4 раза
+    assert fake.interactions.calls[0]["timeout"] == 20.0
     assert (audio["mime_type"], base64.b64decode(audio["data"])) == ("audio/ogg", b"ogg")
 
 
@@ -55,6 +58,21 @@ def test_voice_is_spoken_in_the_chosen_voice_as_ogg_opus() -> None:
 
     assert voice.startswith(b"OggS") and b"OpusHead" in voice[:200]
     assert fake.interactions.calls[0]["generation_config"] == {"speech_config": [{"voice": "Charon"}]}
+    assert fake.interactions.calls[0]["timeout"] == 20.0     # без предела зависшая озвучка не отдала бы ответ никогда
+
+
+class Hangs:
+    def create(self, **request: Any) -> Any:
+        raise APITimeoutError(request=httpx2.Request("POST", "https://example.invalid/interactions"))
+
+
+def test_speech_that_hangs_past_the_limit_is_unavailable_not_silence() -> None:
+    hanging = cast(Any, SimpleNamespace(interactions=Hangs()))
+
+    with pytest.raises(SpeechUnavailable, match="озвучка"):
+        GeminiVoice(hanging, "tts-model", "Charon").synthesize("На складе 27 штук.")
+    with pytest.raises(SpeechUnavailable, match="распознавание"):
+        GeminiTranscriber(hanging, "stt-model").transcribe(b"ogg", "audio/ogg")
 
 
 def test_reply_without_sound_is_unavailable() -> None:

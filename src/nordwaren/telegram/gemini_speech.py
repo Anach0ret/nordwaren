@@ -25,6 +25,9 @@ TRANSCRIBE = (
 # Расшифровке рассуждение не нужно: по умолчанию модель «думает», и 8 секунд речи распознаются 13–19 с,
 # с "minimal" — около 4 с, текст тот же (замер 03.12.2026).
 NO_THINKING = {"thinking_level": "minimal"}
+# Предел на один запрос: без него зависший запрос держит голосовой ответ сколько угодно. Обычный запрос — 2–6 с;
+# сбой сервера SDK повторяет сам (RETRY в telegram/__init__.py), не вышло — заготовка «не удалось озвучить».
+TIMEOUT = 20.0
 
 
 def single(reply: object) -> Interaction:
@@ -43,7 +46,7 @@ class GeminiTranscriber:
         try:
             interaction = single(self._client.interactions.create(
                 model=self._model, input=[{"type": "text", "text": TRANSCRIBE}, audio_part],
-                generation_config=NO_THINKING, stream=False,
+                generation_config=NO_THINKING, stream=False, timeout=TIMEOUT,
             ))
         except GeminiNextGenAPIClientError as error:
             raise SpeechUnavailable(f"распознавание Gemini ({self._model}): {error}") from error
@@ -68,7 +71,7 @@ class GeminiVoice:
                 input=[{"type": "user_input", "content": [{"type": "text", "text": text, **styled}]}],
                 response_format={"type": "audio"},
                 generation_config={"speech_config": [{"voice": self._voice}]},
-                stream=False,
+                stream=False, timeout=TIMEOUT,
             ))
         except GeminiNextGenAPIClientError as error:
             raise SpeechUnavailable(f"озвучка Gemini ({self._model}): {error}") from error

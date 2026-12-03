@@ -12,12 +12,15 @@ from __future__ import annotations
 import argparse
 import logging
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from nordwaren.telegram.gemini_speech import GeminiTranscriber, GeminiVoice
 
 VOICES = Path(__file__).parent / "voices"
+# Повтор — только при сбое сервера. 429 (лимит бесплатного уровня, у озвучки — 10 запросов в день) SDK иначе повторяет,
+# выжидая Retry-After — 03.12.2026 это 10 часов, и бот молчал. Без повтора лимит сразу даёт заготовку «не удалось озвучить».
+RETRY: dict[str, Any] = {"attempts": 2, "http_status_codes": [500, 502, 503, 504]}
 
 
 def main() -> None:
@@ -73,10 +76,11 @@ def record_voices() -> None:
 
 def speech_providers() -> tuple[GeminiTranscriber, GeminiVoice]:
     from google import genai
+    from google.genai import types
 
     from nordwaren.telegram.config import GEMINI_NAME, SpeechConfig, secret
     from nordwaren.telegram.gemini_speech import GeminiTranscriber, GeminiVoice
 
     settings = SpeechConfig.load()
-    client = genai.Client(api_key=secret(GEMINI_NAME), http_options={"api_version": "v1beta"})
+    client = genai.Client(api_key=secret(GEMINI_NAME), http_options=types.HttpOptions(api_version="v1beta", retry_options=types.HttpRetryOptions(**RETRY)))
     return GeminiTranscriber(client, settings.stt_model), GeminiVoice(client, settings.tts_model, settings.voice, settings.style)
