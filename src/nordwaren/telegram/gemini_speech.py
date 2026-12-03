@@ -22,6 +22,9 @@ TRANSCRIBE = (
     "Запиши дословно, что сказано в аудио, по-русски, одной строкой, без комментариев и кавычек. "
     "Если речи нет или она неразборчива — ответь пустой строкой."
 )
+# Расшифровке рассуждение не нужно: по умолчанию модель «думает», и 8 секунд речи распознаются 13–19 с,
+# с "minimal" — около 4 с, текст тот же (замер 03.12.2026).
+NO_THINKING = {"thinking_level": "minimal"}
 
 
 def single(reply: object) -> Interaction:
@@ -39,7 +42,8 @@ class GeminiTranscriber:
         audio_part = {"type": "audio", "data": base64.b64encode(audio).decode("ascii"), "mime_type": mime}
         try:
             interaction = single(self._client.interactions.create(
-                model=self._model, input=[{"type": "text", "text": TRANSCRIBE}, audio_part], stream=False
+                model=self._model, input=[{"type": "text", "text": TRANSCRIBE}, audio_part],
+                generation_config=NO_THINKING, stream=False,
             ))
         except GeminiNextGenAPIClientError as error:
             raise SpeechUnavailable(f"распознавание Gemini ({self._model}): {error}") from error

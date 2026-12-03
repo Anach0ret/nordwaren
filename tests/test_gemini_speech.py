@@ -43,6 +43,7 @@ def test_transcriber_sends_the_voice_and_returns_its_text() -> None:
 
     assert GeminiTranscriber(fake, "stt-model").transcribe(b"ogg", "audio/ogg") == "сколько чайников"
     audio = fake.interactions.calls[0]["input"][1]
+    assert fake.interactions.calls[0]["generation_config"] == {"thinking_level": "minimal"}   # без рассуждения: быстрее в 3–4 раза
     assert (audio["mime_type"], base64.b64decode(audio["data"])) == ("audio/ogg", b"ogg")
 
 

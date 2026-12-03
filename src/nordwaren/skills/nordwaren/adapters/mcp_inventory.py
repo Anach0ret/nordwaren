@@ -16,6 +16,7 @@ from jericho.core import ForeignText, McpConnection, McpOutcomeUnknown, McpUnava
 
 from nordwaren.skills.nordwaren.application.inventory import InventoryUnavailable, Product
 
+SOURCE = "sheetsmcp.googleapis.com"       # чей текст модель читает, когда видит строки склада
 HEADERS = (
     "Артикул", "Наименование товара", "Категория", "Остаток (шт)",
     "Цена за единицу (EUR)", "Склад / секция", "Дата последнего поступления",
@@ -43,7 +44,7 @@ class McpInventory:
             products = _products(json.loads(reply.text))
         except (ValueError, InvalidOperation) as error:
             raise InventoryUnavailable("Sheets MCP вернул не учебный склад: проверьте вкладку, заголовки и 33 товарные строки.") from error
-        self._foreign.read_from("sheetsmcp.googleapis.com")
+        self._foreign.read_from(SOURCE)
         return products
 
 
