@@ -570,8 +570,8 @@ wheels = [
 
 [[package]]
 name = "jericho-ai"
-version = "0.79.0"
-source = { git = "https://github.com/Anach0ret/jericho-private?tag=v0.79.0#d5f18b6ca242d59608f089b42939c251fc247125" }
+version = "0.79.2"
+source = { git = "https://github.com/Anach0ret/jericho-ai?rev=v0.79.2#d494e1910fa68a50394524be7480d0fa961a2776" }
 dependencies = [
     { name = "filelock" },
     { name = "platformdirs" },
@@ -768,7 +768,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "google-genai", specifier = ">=2.25.0" },
-    { name = "jericho-ai", extras = ["claude", "mcp-google"], git = "https://github.com/Anach0ret/jericho-private?tag=v0.79.0" },
+    { name = "jericho-ai", extras = ["claude", "mcp-google"], git = "https://github.com/Anach0ret/jericho-ai?rev=v0.79.2" },
     { name = "keyring", specifier = ">=25.7.0" },
     { name = "openai", specifier = ">=1.60" },
     { name = "python-telegram-bot", extras = ["job-queue"], specifier = ">=22.8" },
