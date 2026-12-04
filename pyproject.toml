@@ -5,7 +5,7 @@ description = "Ассистент на каркасе Jericho"
 requires-python = ">=3.14"
 dependencies = [
     "google-genai>=2.25.0",
-    "jericho-ai[claude,mcp-google] @ git+https://github.com/Anach0ret/jericho-ai@v0.79.2",   # claude — сервер ручек для модели по подписке
+    "jericho-ai[claude,mcp-google] @ git+https://github.com/Anach0ret/jericho-ai@v0.79.3",   # claude — сервер ручек для модели по подписке
     "keyring>=25.7.0",
     "openai>=1.60",
     "python-telegram-bot[job-queue]>=22.8",
