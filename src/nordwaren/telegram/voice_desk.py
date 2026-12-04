@@ -24,6 +24,14 @@ class Heard:
     canned: Canned | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class Spoken:
+    """Голосовое на ответ: озвученный ответ (`canned` пуст) или заготовка, ушедшая вместо него."""
+
+    audio: bytes
+    canned: Canned | None = None
+
+
 class VoiceDesk:
     MIN_CHARS = 2              # короче — не вопрос: шум, «э», обрывок
     VOICE_MIME = "audio/ogg"   # голосовые Telegram — OGG/Opus
@@ -49,17 +57,20 @@ class VoiceDesk:
             return Heard(canned=Canned.SILENCE)
         return Heard(question=text)
 
-    def speak(self, answer: Answer) -> bytes:
+    def speak(self, answer: Answer) -> Spoken:
         """Голосовое на ответ ассистента."""
         if answer.expired:
-            return self._canned[Canned.NO_ANSWER]
+            return self._instead(Canned.NO_ANSWER)
         if answer.status in self.SILENT_STATUSES or not answer.text:
-            return self._canned[Canned.FAILED]
+            return self._instead(Canned.FAILED)
         try:
-            return self._tts.synthesize(answer.text)
+            return Spoken(self._tts.synthesize(answer.text))
         except SpeechUnavailable as error:
             logger.warning("tts_unavailable: %s", error)
-            return self._canned[Canned.UNSPOKEN]
+            return self._instead(Canned.UNSPOKEN)
+
+    def _instead(self, canned: Canned) -> Spoken:
+        return Spoken(self._canned[canned], canned)
 
     def canned(self, canned: Canned) -> bytes:
         return self._canned[canned]

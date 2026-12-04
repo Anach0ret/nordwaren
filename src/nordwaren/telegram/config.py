@@ -6,11 +6,16 @@
     [speech]                                         # необязательно: поставщик речи — Gemini, ключ `gemini`
     voice = "Charon"
 
+    [answer_log]                                     # необязательно: журнал ответов во вкладке Google Таблицы
+    spreadsheet_id = "<id таблицы>"                  # вход с правом записи — `nordwaren-telegram log-login`
+    sheet = "Журнал ответов"
+
 Токен бота — `uv run keyring set jericho-nordwaren telegram` (в файлах и журналах его нет).
 """
 
 from __future__ import annotations
 
+import re
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -44,6 +49,25 @@ class SpeechConfig:
         file = path.expanduser()
         data = tomllib.loads(file.read_text(encoding="utf-8")).get("speech", {}) if file.is_file() else {}
         return cls(**{name: str(value) for name, value in data.items() if name in cls.__dataclass_fields__})
+
+
+@dataclass(frozen=True, slots=True)
+class AnswerLogConfig:
+    """Куда писать журнал ответов. Нет раздела `[answer_log]` — журнал выключен."""
+
+    spreadsheet_id: str = ""
+    sheet: str = "Журнал ответов"
+
+    @classmethod
+    def load(cls, path: Path = DEFAULT_FILE) -> AnswerLogConfig:
+        file = path.expanduser()
+        data = tomllib.loads(file.read_text(encoding="utf-8")).get("answer_log", {}) if file.is_file() else {}
+        config = cls(**{name: str(value) for name, value in data.items() if name in cls.__dataclass_fields__})
+        if config.spreadsheet_id and not re.fullmatch(r"[A-Za-z0-9_-]+", config.spreadsheet_id):
+            raise RuntimeError(f"{file}: `answer_log.spreadsheet_id` — идентификатор из ссылки на таблицу")
+        if config.spreadsheet_id and not config.sheet.strip():
+            raise RuntimeError(f"{file}: `answer_log.sheet` — имя вкладки журнала")
+        return config
 
 
 @dataclass(frozen=True, slots=True)

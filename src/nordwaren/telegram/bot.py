@@ -11,16 +11,17 @@ import asyncio
 import logging
 import time
 from collections.abc import Callable
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from telegram import ReplyParameters, Update
 from telegram.constants import ChatAction
 from telegram.error import Conflict, NetworkError, TelegramError
 from telegram.ext import Application, ContextTypes, MessageHandler, filters
 
-from nordwaren.telegram.relay import Relay
+from nordwaren.telegram.answer_log import AnswerLog, LogRow, NoAnswerLog
+from nordwaren.telegram.relay import Answer, Relay
 from nordwaren.telegram.speech import Canned
-from nordwaren.telegram.voice_desk import VoiceDesk
+from nordwaren.telegram.voice_desk import Spoken, VoiceDesk
 
 log = logging.getLogger(__name__)
 
@@ -29,10 +30,14 @@ class VoiceBot:
     POLL = 0.5                # секунд: как часто смотреть в ящик ответов
     RECORDING_EVERY = 4.0     # Telegram гасит «записывает…» через 5 секунд — обновляем раньше
 
-    def __init__(self, relay: Relay, desk: VoiceDesk, users: frozenset[int], clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(
+        self, relay: Relay, desk: VoiceDesk, users: frozenset[int], log: AnswerLog | None = None,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
         self._relay = relay
         self._desk = desk
         self._users = users
+        self._log = log or NoAnswerLog()
         self._clock = clock
         self._shown: dict[int, float] = {}       # чат → когда последний раз показали «записывает…»
 
@@ -63,8 +68,10 @@ class VoiceBot:
 
     async def deliver(self, context: ContextTypes.DEFAULT_TYPE) -> None:
         for answer in self._relay.collect():
-            voice = await asyncio.to_thread(self._desk.speak, answer)
-            await self._send(context, answer.chat, voice, answer.reply_to)
+            spoken = await asyncio.to_thread(self._desk.speak, answer)
+            await self._send(context, answer.chat, spoken.audio, answer.reply_to)
+            # После отправки: клиент журнал не ждёт.
+            await asyncio.to_thread(self._log.write, row(answer, spoken))
         for chat in self._relay.waiting():
             await self._recording(context, chat)
 
@@ -102,6 +109,12 @@ class VoiceBot:
             log.error("Не удалось отправить голосовое в чат %s: %s", chat, error)
             return
         log.info("Голосовое в чат %s: %d байт", chat, len(voice))
+
+
+def row(answer: Answer, spoken: Spoken) -> LogRow:
+    voice = "озвучен" if spoken.canned is None else f"заготовка: {spoken.canned.text}"
+    status = "нет ответа" if answer.expired else answer.status
+    return LogRow(datetime.now().astimezone(), answer.user, answer.question, status, answer.text, voice)
 
 
 def seconds(duration: int | timedelta) -> int:

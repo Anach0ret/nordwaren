@@ -11,10 +11,11 @@ from typing import Any, cast
 import pytest
 from jericho.core.services.mailbox import Mailbox
 
+from nordwaren.telegram.answer_log import LogRow
 from nordwaren.telegram.bot import VoiceBot
 from nordwaren.telegram.relay import Answer, Relay
 from nordwaren.telegram.speech import Canned, CannedVoices, SpeechUnavailable
-from nordwaren.telegram.voice_desk import VoiceDesk
+from nordwaren.telegram.voice_desk import Spoken, VoiceDesk
 
 USER, CHAT, MESSAGE = 111, 222, 333
 
@@ -49,6 +50,14 @@ class Tts:
         return f"tts:{text}".encode()
 
 
+@dataclass
+class ListLog:
+    rows: list[LogRow]
+
+    def write(self, row: LogRow) -> None:
+        self.rows.append(row)
+
+
 def canned() -> CannedVoices:
     return CannedVoices({item: f"canned:{item.value}".encode() for item in Canned})
 
@@ -74,7 +83,7 @@ class TestRelay:
         answer_to(outbox, inbox, status="done", title="На складе 27 штук.", text="")
 
         assert (request["user"], request["chat"], request["text"]) == (USER, CHAT, "сколько чайников")
-        assert relay.collect() == [Answer(CHAT, "done", "На складе 27 штук.", MESSAGE)]
+        assert relay.collect() == [Answer(CHAT, "done", "На складе 27 штук.", MESSAGE, user=USER, question="сколько чайников")]
         assert relay.waiting() == []
 
     def test_no_answer_in_time_is_expired(self, boxes: tuple[Mailbox, Mailbox]) -> None:
@@ -85,7 +94,7 @@ class TestRelay:
         clock.now = 59
         assert relay.collect() == [] and relay.waiting() == [CHAT]
         clock.now = 60
-        assert relay.collect() == [Answer(CHAT, "failed", "", MESSAGE, expired=True)]
+        assert relay.collect() == [Answer(CHAT, "failed", "", MESSAGE, expired=True, user=USER, question="сколько чайников")]
 
     def test_message_without_request_and_broken_file_are_skipped(self, boxes: tuple[Mailbox, Mailbox]) -> None:
         inbox, outbox = boxes
@@ -126,7 +135,7 @@ class TestVoiceDesk:
         tts = Tts()
         voice = self.desk(tts=tts).speak(Answer(CHAT, "refused", "Я отвечаю только про склад и доставку."))
 
-        assert voice == "tts:Я отвечаю только про склад и доставку.".encode()
+        assert voice == Spoken("tts:Я отвечаю только про склад и доставку.".encode())
 
     @pytest.mark.parametrize(
         ("answer", "tts", "canned_reply"),
@@ -138,7 +147,7 @@ class TestVoiceDesk:
         ],
     )
     def test_failures_end_with_a_canned_voice(self, answer: Answer, tts: Tts, canned_reply: Canned) -> None:
-        assert self.desk(tts=tts).speak(answer) == f"canned:{canned_reply.value}".encode()
+        assert self.desk(tts=tts).speak(answer) == Spoken(f"canned:{canned_reply.value}".encode(), canned_reply)
 
     def test_transport_does_not_start_without_every_canned_voice(self, tmp_path: Path) -> None:
         (tmp_path / "silence.ogg").write_bytes(b"ogg")
@@ -173,9 +182,13 @@ def update(user: int = USER, voice: bytes | None = b"ogg", duration: int = 3) ->
 
 class TestVoiceBot:
     @pytest.fixture
-    def parts(self, boxes: tuple[Mailbox, Mailbox]) -> tuple[VoiceBot, FakeBot, Mailbox, Mailbox]:
+    def journal(self) -> list[LogRow]:
+        return []
+
+    @pytest.fixture
+    def parts(self, boxes: tuple[Mailbox, Mailbox], journal: list[LogRow]) -> tuple[VoiceBot, FakeBot, Mailbox, Mailbox]:
         inbox, outbox = boxes
-        bot = VoiceBot(Relay(inbox, outbox, 60), VoiceDesk(Stt(), Tts(), canned(), 60), frozenset({USER}))
+        bot = VoiceBot(Relay(inbox, outbox, 60), VoiceDesk(Stt(), Tts(), canned(), 60), frozenset({USER}), ListLog(journal))
         return bot, FakeBot(), inbox, outbox
 
     def test_voice_question_is_answered_with_a_voice_reply(self, parts: tuple[VoiceBot, FakeBot, Mailbox, Mailbox]) -> None:
@@ -188,6 +201,21 @@ class TestVoiceBot:
 
         assert telegram.voices == [(CHAT, "tts:Чайник электрический: на складе 27 штук.".encode(), MESSAGE)]
         assert telegram.actions == [CHAT]          # «записывает…», пока ассистент думает
+
+    def test_every_answer_is_logged_after_the_voice_is_sent(
+        self, parts: tuple[VoiceBot, FakeBot, Mailbox, Mailbox], journal: list[LogRow]
+    ) -> None:
+        bot, telegram, inbox, outbox = parts
+        context = cast(Any, SimpleNamespace(bot=telegram))
+
+        asyncio.run(bot.on_voice(update(), context))
+        answer_to(outbox, inbox, status="done", title="На складе 27 штук.", text="")
+        asyncio.run(bot.deliver(context))
+
+        [row] = journal
+        assert (row.user, row.question, row.status, row.answer, row.voice) == (
+            USER, "сколько у вас электрочайников", "done", "На складе 27 штук.", "озвучен",
+        )
 
     def test_silence_and_text_are_answered_with_canned_voices(self, parts: tuple[VoiceBot, FakeBot, Mailbox, Mailbox]) -> None:
         bot, telegram, inbox, _ = parts
@@ -222,4 +250,6 @@ def test_assistant_side_of_the_exchange_reads_the_request_and_its_reply_reaches_
     outbox.post(request.reply(AgentReply(ReplyStatus.DONE, "Чайник электрический 1.7л: на складе 27 штук.")))
 
     assert (request.user, request.text) == (str(USER), "сколько чайников")
-    assert relay.collect() == [Answer(CHAT, "done", "Чайник электрический 1.7л: на складе 27 штук.", MESSAGE)]
+    assert relay.collect() == [
+        Answer(CHAT, "done", "Чайник электрический 1.7л: на складе 27 штук.", MESSAGE, user=USER, question="сколько чайников")
+    ]

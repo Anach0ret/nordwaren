@@ -16,13 +16,16 @@ from jericho.core.services.mailbox import Mailbox, MailboxError
 
 @dataclass(frozen=True, slots=True)
 class Answer:
-    """Что сказать в чат: статус ассистента (`done`, `refused`, `failed`…) и реплика. `expired` — ассистент не ответил."""
+    """Что сказать в чат: статус ассистента (`done`, `refused`, `failed`…) и реплика. `expired` — ассистент не ответил.
+    `user` и `question` — кто и о чем спросил: для журнала ответов."""
 
     chat: int
     status: str
     text: str
     reply_to: int | None = None
     expired: bool = False
+    user: int = 0
+    question: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,6 +33,8 @@ class Pending:
     chat: int
     message: int         # голосовое пользователя: ответ придёт на него
     since: float
+    user: int
+    question: str
 
 
 class Relay:
@@ -44,7 +49,7 @@ class Relay:
         """Распознанный вопрос — запросом в ящик ассистента."""
         request = uuid.uuid4().hex
         self._inbox.post({"id": request, "user": user, "chat": chat, "text": text, "time": time.time()})
-        self._pending[request] = Pending(chat, message, self._clock())
+        self._pending[request] = Pending(chat, message, self._clock(), user, text)
 
     def waiting(self) -> list[int]:
         """Чаты, где ждут ответа: там горит «записывает голосовое…»."""
@@ -74,9 +79,13 @@ class Relay:
         if pending is None:
             return None
         title, text = str(message.get("title") or ""), str(message.get("text") or "")
-        return Answer(pending.chat, str(message.get("status") or ""), f"{title} {text}".strip(), pending.message)
+        status = str(message.get("status") or "")
+        return Answer(pending.chat, status, f"{title} {text}".strip(), pending.message, user=pending.user, question=pending.question)
 
     def _expired(self) -> list[Answer]:
         now = self._clock()
         late = [request for request, pending in self._pending.items() if now - pending.since >= self._answer_timeout]
-        return [Answer(pending.chat, "failed", "", pending.message, expired=True) for pending in map(self._pending.pop, late)]
+        return [
+            Answer(pending.chat, "failed", "", pending.message, expired=True, user=pending.user, question=pending.question)
+            for pending in map(self._pending.pop, late)
+        ]
