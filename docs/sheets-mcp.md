@@ -1,6 +1,6 @@
 # Склад Google Sheets через MCP
 
-Исполнитель — Codex, отдельная копия `/home/anachoret/Projects/nordwaren-sheets-mcp`, основа `86c9558`.
+Исполнитель — Codex, отдельная копия `~/Projects/nordwaren-sheets-mcp`, основа `86c9558`.
 **03.12.2026 перенесено в основную копию** (Claude): сохранены Gemini-эмбеддинги и Telegram; вход склада — один на магазин
 (без `user=core.user`), включён `secret_store = "keyring"`. Живое чтение из основной копии: 27 / 42 / 0, и от имени
 Telegram-пользователя — 27. Вхолостую (прогон фраз) склад по MCP отвечает `source_unavailable` — сети нет по замыслу.
@@ -44,8 +44,8 @@ scope `https://www.googleapis.com/auth/spreadsheets.readonly`. Пользова�
 Из каталога отдельной копии команды запускаются с отдельными конфигурацией, состоянием и runtime:
 
 ```bash
-XDG_CONFIG_HOME=/home/anachoret/.config/nordwaren-sheets-mcp \
-XDG_STATE_HOME=/home/anachoret/.local/state/nordwaren-sheets-mcp \
+XDG_CONFIG_HOME=~/.config/nordwaren-sheets-mcp \
+XDG_STATE_HOME=~/.local/state/nordwaren-sheets-mcp \
 XDG_RUNTIME_DIR=/run/user/1000/nordwaren-sheets-mcp \
 uv run nordwaren sheets-login --client-file /путь/к/отдельному/client_secret.json
 ```

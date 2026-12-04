@@ -8,6 +8,9 @@
 - Навыки — `src/nordwaren/skills/`; службы — `src/nordwaren/services/`.
 - Как здесь работать агенту — [AGENTS.md](AGENTS.md).
 
+> Каркас Jericho v0.79.0 берётся из приватного репозитория `Anach0ret/jericho-private`: без доступа к нему
+> `uv sync` не соберёт проект. Публичный `jericho-ai` пока только до v0.68.
+
 ```bash
 uv sync
 uv run pytest -q
